@@ -1,0 +1,11 @@
+ui
+tests
+scripts
+uploads
+*.db
+*.db-*
+.env
+.env.*
+.git
+.github
+README.md

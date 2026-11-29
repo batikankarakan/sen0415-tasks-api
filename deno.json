@@ -34,7 +34,8 @@
   "fmt": {
     "lineWidth": 90,
     "exclude": [
-      "ui/"
+      "ui/",
+      "drizzle/"
     ]
   },
   "lint": {

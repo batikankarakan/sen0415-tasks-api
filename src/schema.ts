@@ -1,5 +1,5 @@
 // STUDENT NAME, STUDENT NUMBER
-import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 export const ROLES = ["user", "admin"] as const;
@@ -47,6 +47,10 @@ export const tasks = sqliteTable("tasks", {
   // The database refuses a wrong value even if a query skipped Zod.
   check("tasks_status_check", sql`${t.status} IN ('todo', 'in-progress', 'done')`),
   check("tasks_priority_check", sql`${t.priority} IN ('low', 'medium', 'high')`),
+  // Bonus 4: every task query starts with "WHERE user_id = ?", the list may add
+  // "AND status = ?" and sorts by created_at. With all three in the index the rows come
+  // out already sorted. See scripts/explain.ts for the plans before and after.
+  index("idx_tasks_user_status").on(t.userId, t.status, t.createdAt),
 ]);
 
 export type Task = typeof tasks.$inferSelect;

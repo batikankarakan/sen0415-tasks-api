@@ -11,6 +11,7 @@ export function wsRoutes(app: OpenAPIHono<Env>, s: Services) {
     // It is checked before the upgrade: no socket is ever opened for a stranger.
     const caller = await verifyToken(s.config.JWT_SECRET, c.req.query("token") ?? "");
     if (caller === null) return fail(c, 401, "unauthorized");
+    c.set("userId", caller.userId); // so the request log line knows who connected
     if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {
       return fail(c, 400, "expected a websocket upgrade");
     }

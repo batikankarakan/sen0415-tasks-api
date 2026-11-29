@@ -1,0 +1,23 @@
+# STUDENT NAME, STUDENT NUMBER
+# Bonus 18: every push and pull request runs formatting, lint, type-check and the tests.
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno fmt --check
+      - run: deno lint
+      - run: deno task check
+      - run: deno task test
+  docker:
+    # The image must still build (Bonus 17).
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t tasks-api .
