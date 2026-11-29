@@ -1,9 +1,11 @@
 // STUDENT NAME, STUDENT NUMBER
 import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
-import { and, count, desc, eq, type SQL } from "drizzle-orm";
+import { count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type { Env } from "../auth.ts";
-import type { Db } from "../db.ts";
+import type { Services } from "../app.ts";
 import { errors, fail } from "../http.ts";
+import { live, own, publicTask } from "../queries.ts";
+import { summary } from "../reports.ts";
 import { tasks } from "../schema.ts";
 import {
   IdParams,
@@ -11,6 +13,7 @@ import {
   jsonBody,
   ListQuery,
   Ok,
+  Summary,
   Task,
   TaskBody,
   TaskPage,
@@ -44,7 +47,7 @@ const read = createRoute({
   path: "/api/tasks/{id}",
   tags,
   security,
-  summary: "One of my tasks",
+  summary: "One of my tasks (cached for 60 seconds)",
   request: { params: IdParams },
   responses: { 200: json(Task, "the task"), ...errors(401, 404) },
 });
@@ -64,23 +67,48 @@ const remove = createRoute({
   path: "/api/tasks/{id}",
   tags,
   security,
-  summary: "Delete one of my tasks",
+  summary: "Delete one of my tasks (soft delete: it can be restored)",
   request: { params: IdParams },
   responses: { 200: json(Ok, "deleted"), ...errors(401, 404) },
 });
 
-/** The owner filter. Every task query goes through this, so no query can forget it. */
-export const own = (userId: number, ...more: (SQL | undefined)[]) =>
-  and(eq(tasks.userId, userId), ...more);
+const restore = createRoute({
+  method: "post",
+  path: "/api/tasks/{id}/restore",
+  tags,
+  security,
+  summary: "Bring back one of my deleted tasks",
+  request: { params: IdParams },
+  responses: { 200: json(Task, "the restored task"), ...errors(401, 404) },
+});
 
-export function taskRoutes(app: OpenAPIHono<Env>, database: Db) {
+const mySummary = createRoute({
+  method: "get",
+  path: "/api/me/summary",
+  tags,
+  security,
+  summary: "How many of my tasks are in each status (one GROUP BY query)",
+  responses: { 200: json(Summary, "counts per status"), ...errors(401) },
+});
+
+/** Unix seconds now, in SQL, so the database clock is the only clock. */
+const now = sql<number>`(strftime('%s','now'))`;
+
+/**
+ * Bonus 14: completedAt follows the status. On update an already done task keeps its
+ * first completion time; a task moved away from done loses it.
+ */
+const completedAtFor = (status: string) =>
+  status === "done" ? sql<number>`coalesce(${tasks.completedAt}, ${now})` : null;
+
+export function taskRoutes(app: OpenAPIHono<Env>, s: Services) {
   app.openapi(list, async (c) => {
     const { page, limit, status } = c.req.valid("query");
-    const where = own(c.get("userId"), status ? eq(tasks.status, status) : undefined);
+    const where = live(c.get("userId"), status ? eq(tasks.status, status) : undefined);
 
-    const [items, [{ total }]] = await database.use(({ db }) =>
+    const [items, [{ total }]] = await s.db.use(({ db }) =>
       Promise.all([
-        db.select().from(tasks).where(where)
+        db.select(publicTask).from(tasks).where(where)
           // id breaks ties: tasks made in the same second have the same createdAt.
           .orderBy(desc(tasks.createdAt), desc(tasks.id))
           .limit(limit).offset((page - 1) * limit),
@@ -92,38 +120,79 @@ export function taskRoutes(app: OpenAPIHono<Env>, database: Db) {
 
   app.openapi(create, async (c) => {
     const body = c.req.valid("json");
-    const [task] = await database.use(({ db }) =>
-      db.insert(tasks).values({ ...body, userId: c.get("userId") }).returning()
+    const userId = c.get("userId");
+    const [task] = await s.db.use(({ db }) =>
+      db.insert(tasks)
+        .values({ ...body, userId, completedAt: body.status === "done" ? now : null })
+        .returning(publicTask)
     );
+    s.hub.publish(userId, { type: "task.created", task });
     return c.json(task, 201);
   });
 
   app.openapi(read, async (c) => {
     const { id } = c.req.valid("param");
-    const [task] = await database.use(({ db }) =>
-      db.select().from(tasks).where(own(c.get("userId"), eq(tasks.id, id)))
+    const userId = c.get("userId");
+
+    // Bonus 16: a hit never touches the database.
+    const cached = await s.cache.get(userId, id);
+    if (cached) return c.json(cached, 200);
+
+    const [task] = await s.db.use(({ db }) =>
+      db.select(publicTask).from(tasks).where(live(userId, eq(tasks.id, id)))
     );
-    return task ? c.json(task, 200) : fail(c, 404, "task not found");
+    if (!task) return fail(c, 404, "task not found");
+    await s.cache.set(userId, id, task);
+    return c.json(task, 200);
   });
 
   app.openapi(update, async (c) => {
     const { id } = c.req.valid("param");
     const body = c.req.valid("json");
-    const [task] = await database.use(({ db }) =>
-      db.update(tasks).set(body).where(own(c.get("userId"), eq(tasks.id, id))).returning()
+    const userId = c.get("userId");
+    const [task] = await s.db.use(({ db }) =>
+      db.update(tasks)
+        .set({ ...body, completedAt: completedAtFor(body.status) })
+        .where(live(userId, eq(tasks.id, id)))
+        .returning(publicTask)
     );
-    return task ? c.json(task, 200) : fail(c, 404, "task not found");
+    if (!task) return fail(c, 404, "task not found");
+    await s.cache.drop(userId, id);
+    s.hub.publish(userId, { type: "task.updated", task });
+    return c.json(task, 200);
   });
 
   app.openapi(remove, async (c) => {
     const { id } = c.req.valid("param");
-    const deleted = await database.use(({ db }) =>
-      db.delete(tasks).where(own(c.get("userId"), eq(tasks.id, id))).returning({
-        id: tasks.id,
-      })
+    const userId = c.get("userId");
+    // Bonus 2: mark it instead of removing the row. A second delete finds nothing: 404.
+    const [task] = await s.db.use(({ db }) =>
+      db.update(tasks).set({ deletedAt: now })
+        .where(live(userId, eq(tasks.id, id)))
+        .returning(publicTask)
     );
-    return deleted.length
-      ? c.json({ ok: true as const }, 200)
-      : fail(c, 404, "task not found");
+    if (!task) return fail(c, 404, "task not found");
+    await s.cache.drop(userId, id);
+    s.hub.publish(userId, { type: "task.deleted", task });
+    return c.json({ ok: true as const }, 200);
+  });
+
+  app.openapi(restore, async (c) => {
+    const { id } = c.req.valid("param");
+    const userId = c.get("userId");
+    const [task] = await s.db.use(({ db }) =>
+      db.update(tasks).set({ deletedAt: null })
+        .where(own(userId, eq(tasks.id, id), isNotNull(tasks.deletedAt)))
+        .returning(publicTask)
+    );
+    // Not mine, not existing, or not deleted: all the same 404.
+    if (!task) return fail(c, 404, "task not found");
+    s.hub.publish(userId, { type: "task.restored", task });
+    return c.json(task, 200);
+  });
+
+  app.openapi(mySummary, async (c) => {
+    const result = await s.db.use(({ db }) => summary(db, c.get("userId")));
+    return c.json(result, 200);
   });
 }

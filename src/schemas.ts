@@ -2,7 +2,7 @@
 // Every Zod schema in one place: the routes validate with them and /openapi.json is built
 // from them (Bonus 8), so the docs cannot drift away from what is really checked.
 import { z } from "@hono/zod-openapi";
-import { TASK_PRIORITIES, TASK_STATUSES } from "./schema.ts";
+import { ROLES, TASK_PRIORITIES, TASK_STATUSES } from "./schema.ts";
 
 export const Credentials = z.object({
   // Emails are compared case-insensitively: "A@x.com" and "a@x.com" are one account.
@@ -43,6 +43,9 @@ export const Task = z.object({
   status: z.enum(TASK_STATUSES),
   priority: z.enum(TASK_PRIORITIES),
   createdAt: z.number().openapi({ description: "Unix seconds" }),
+  completedAt: z.number().nullable().openapi({ description: "when it became done" }),
+  deletedAt: z.number().nullable(),
+  attachmentType: z.string().nullable().openapi({ example: "image/png" }),
 }).openapi("Task");
 
 export const TaskPage = z.object({
@@ -55,8 +58,23 @@ export const TaskPage = z.object({
 export const User = z.object({
   id: z.number(),
   email: z.string(),
+  role: z.enum(ROLES),
   createdAt: z.number(),
 }).openapi("User");
+
+export const Summary = z.object({
+  "todo": z.number(),
+  "in-progress": z.number(),
+  "done": z.number(),
+  total: z.number(),
+}).openapi("Summary");
+
+export const UserWithCount = z.object({
+  id: z.number(),
+  email: z.string(),
+  role: z.string(),
+  tasks: z.number().openapi({ description: "tasks that are not deleted" }),
+}).openapi("UserWithCount");
 
 export const Ok = z.object({ ok: z.literal(true) }).openapi("Ok");
 

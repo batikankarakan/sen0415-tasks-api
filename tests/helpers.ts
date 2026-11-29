@@ -2,6 +2,7 @@
 import { createApp } from "../src/app.ts";
 import { testConfig } from "../src/config.ts";
 import { createDb, type Db, type DbOptions, migrate } from "../src/db.ts";
+import { Hub } from "../src/live.ts";
 
 export type FreshOptions = DbOptions & { config?: Record<string, string> };
 
@@ -16,10 +17,13 @@ export async function freshApp(options: FreshOptions = {}) {
   const file = await Deno.makeTempFile({ suffix: ".db" });
   const db = await createDb(`file:${file}`, { poolSize: 2, ...options });
   await migrate(db);
-  const config = testConfig(options.config);
+  const uploadDir = await Deno.makeTempDir();
+  const config = testConfig({ UPLOAD_DIR: uploadDir, ...options.config });
+  const kv = await Deno.openKv(":memory:"); // a new, empty KV per test
+  const hub = new Hub();
   const logs: string[] = [];
-  const app = createApp(db, { config, log: (line) => logs.push(line) });
-  return Object.assign(app, { db, logs, config, file });
+  const app = createApp(db, { config, kv, hub, log: (line) => logs.push(line) });
+  return Object.assign(app, { db, kv, hub, logs, config, file });
 }
 
 export type App = Awaited<ReturnType<typeof freshApp>>;

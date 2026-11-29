@@ -25,7 +25,7 @@ Deno.test("an expired token is 401", async () => {
   const app = await freshApp();
   await login(app, "a@example.com");
   const tenSecondsAgo = Math.floor(Date.now() / 1000) - 10;
-  const expired = await signToken(app.config.JWT_SECRET, 1, tenSecondsAgo);
+  const expired = await signToken(app.config.JWT_SECRET, 1, "user", tenSecondsAgo);
   assertEquals(await status(app, expired), 401);
 });
 

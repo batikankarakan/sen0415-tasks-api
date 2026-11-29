@@ -1,15 +1,19 @@
 {
   "tasks": {
-    "dev": "deno run -A --watch src/main.ts",
-    "start": "deno run -A src/main.ts",
-    "test": "deno test -A",
+    "dev": "deno run -A --env-file=.env --watch src/main.ts",
+    "start": "deno run -A --env-file=.env src/main.ts",
+    "start:prod": "deno run -A --env-file=.env.production src/main.ts",
+    "test": "deno test -A --env-file=.env.test",
     "check": "deno check src/ tests/ scripts/ drizzle.config.ts",
     "fmt": "deno fmt",
     "lint": "deno lint",
-    "ui:install": "cd ui && deno install",
-    "ui:dev": "cd ui && deno task dev",
+    "seed": "deno run -A --env-file=.env scripts/seed.ts",
+    "explain": "deno run -A scripts/explain.ts",
+    "n+1": "deno run -A scripts/nplus1.ts",
     "db:generate": "deno run -A npm:drizzle-kit generate",
-    "db:migrate": "deno run -A npm:drizzle-kit migrate"
+    "db:migrate": "deno run -A npm:drizzle-kit migrate",
+    "ui:install": "cd ui && deno install",
+    "ui:dev": "cd ui && deno task dev"
   },
   "imports": {
     "hono": "npm:hono@^4",
@@ -24,7 +28,8 @@
     "drizzle-orm/libsql/migrator": "npm:drizzle-orm@^0.44/libsql/migrator",
     "jose": "npm:jose@^6",
     "@hono/zod-openapi": "npm:@hono/zod-openapi@^1",
-    "@hono/swagger-ui": "npm:@hono/swagger-ui@^0.5"
+    "@hono/swagger-ui": "npm:@hono/swagger-ui@^0.5",
+    "@std/path": "jsr:@std/path@^1"
   },
   "fmt": {
     "lineWidth": 90,
@@ -36,5 +41,9 @@
     "exclude": [
       "ui/"
     ]
-  }
+  },
+  "unstable": [
+    "kv",
+    "cron"
+  ]
 }

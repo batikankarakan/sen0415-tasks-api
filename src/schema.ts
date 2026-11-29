@@ -2,14 +2,20 @@
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
-// Worked example: the users table.
+export const ROLES = ["user", "admin"] as const;
+export type Role = (typeof ROLES)[number];
+
 export const users = sqliteTable("users", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   // A SQL default runs for every row. A JavaScript Date.now() here would run once.
   createdAt: integer("created_at").notNull().default(sql`(strftime('%s','now'))`),
-});
+  // Bonus 9: what the user may do. Everyone starts as "user".
+  role: text("role", { enum: ROLES }).notNull().default("user"),
+}, (t) => [
+  check("users_role_check", sql`${t.role} IN ('user', 'admin')`),
+]);
 
 // Bonus 7: there is no sessions table any more. A login returns a signed JWT, and the
 // server checks it with the secret instead of looking a row up.
@@ -28,6 +34,15 @@ export const tasks = sqliteTable("tasks", {
   status: text("status", { enum: TASK_STATUSES }).notNull().default("todo"),
   priority: text("priority", { enum: TASK_PRIORITIES }).notNull().default("medium"),
   createdAt: integer("created_at").notNull().default(sql`(strftime('%s','now'))`),
+  // Bonus 14: when the task became done (null while it is not), so old done tasks can
+  // be purged by the time they were finished, not by the time they were created.
+  completedAt: integer("completed_at"),
+  // Bonus 2: a deleted task keeps its row; deletedAt says when it was deleted.
+  deletedAt: integer("deleted_at"),
+  // Bonus 12: the generated file name under UPLOAD_DIR (never the user's file name)
+  // and its content type. Both null while there is no attachment.
+  attachmentPath: text("attachment_path"),
+  attachmentType: text("attachment_type"),
 }, (t) => [
   // The database refuses a wrong value even if a query skipped Zod.
   check("tasks_status_check", sql`${t.status} IN ('todo', 'in-progress', 'done')`),

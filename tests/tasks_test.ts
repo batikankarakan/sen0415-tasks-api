@@ -102,8 +102,10 @@ Deno.test("user B cannot read, change, delete or list user A's task", async () =
     assertEquals(res.status, 404, method);
     assertEquals((await res.json()).error, "task not found");
   }
+  // B only sees B's own welcome task
   const list = await (await send(app, "GET", "/api/tasks", undefined, b)).json();
-  assertEquals(list.total, 0);
+  assertEquals(list.total, 1);
+  assertEquals(list.items[0].title.startsWith("Welcome"), true);
 
   // and A's task is untouched
   const mine = await (await send(app, "GET", `/api/tasks/${task.id}`, undefined, a))
@@ -123,6 +125,8 @@ Deno.test("a malformed or unknown id is 404", async () => {
 Deno.test("pagination: 3 tasks, page 2 with limit 2 holds the oldest one", async () => {
   const app = await freshApp();
   const token = await login(app, "a@example.com");
+  // Every new account starts with a welcome task (id 1). Remove it to count only ours.
+  await send(app, "DELETE", "/api/tasks/1", undefined, token);
   for (const title of ["first", "second", "third"]) await makeTask(app, token, { title });
 
   const res = await send(app, "GET", "/api/tasks?page=2&limit=2", undefined, token);
@@ -140,7 +144,7 @@ Deno.test("list defaults to page 1, limit 20, and filters by status", async () =
   await makeTask(app, token, { title: "c", status: "done" });
 
   const all = await (await send(app, "GET", "/api/tasks", undefined, token)).json();
-  assertEquals([all.page, all.limit, all.total], [1, 20, 3]);
+  assertEquals([all.page, all.limit, all.total], [1, 20, 4]); // 3 + the welcome task
 
   const done = await (await send(app, "GET", "/api/tasks?status=done", undefined, token))
     .json();
