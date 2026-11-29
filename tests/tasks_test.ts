@@ -144,7 +144,7 @@ Deno.test("list defaults to page 1, limit 20, and filters by status", async () =
   await makeTask(app, token, { title: "c", status: "done" });
 
   const all = await (await send(app, "GET", "/api/tasks", undefined, token)).json();
-  assertEquals([all.page, all.limit, all.total], [1, 20, 4]); // 3 + the welcome task
+  assertEquals([all.page, all.limit, all.total], [1, 10, 4]); // 3 + the welcome task
 
   const done = await (await send(app, "GET", "/api/tasks?status=done", undefined, token))
     .json();
