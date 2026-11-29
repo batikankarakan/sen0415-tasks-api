@@ -904,7 +904,22 @@ on a slim base image.
 `deno lint`, `deno task check`, `deno task test`, then a second job that builds the Docker
 image. All four commands pass locally.
 
-> TODO: link to a green run and to a red run (a test broken on purpose in a branch).
+Runs on GitHub Actions:
+
+- green, first push of `main` (tests and Docker build):
+  https://github.com/batikankarakan/sen0415-tasks-api/actions/runs/46261099964
+- red, on the branch `ci-red-demo`, where I changed the pagination test to expect a
+  default `limit` of 10. CI stopped at `deno task test` with
+  `list defaults to page 1, limit 20, and filters by status ... FAILED` and
+  `FAILED | 69 passed | 1 failed`, and the docker job did not run:
+  https://github.com/batikankarakan/sen0415-tasks-api/actions/runs/46261195571
+- green again after reverting that change on the same branch:
+  https://github.com/batikankarakan/sen0415-tasks-api/actions/runs/46261281819
+
+What I did: created the public repository with
+`gh repo create --public --source . --push`; the workflow ran on that first push. Then a
+branch with the broken test, push, red run; `git revert`, push, green run. The branch was
+not merged into `main`.
 
 ### Bonus 19: Deploy
 
@@ -922,4 +937,10 @@ The project is a Git repository with one commit per step (`git log --oneline`).
 `.gitignore` leaves out `.env`, `.env.production`, `*.db` (and WAL files), `kv.sqlite*`,
 `uploads/` and `node_modules`. After `git clone`, `deno task test` needs only Deno.
 
-> TODO: repository link, and the instructor's access as announced in CATS.
+Repository (public): https://github.com/batikankarakan/sen0415-tasks-api
+
+I checked the "only Deno" requirement by cloning the repository into an empty folder and
+running `deno task test` there: `ok | 70 passed | 0 failed`. No `.env`, database or KV
+file is in the history (`git ls-files` lists none of them).
+
+> TODO: give the instructor access as announced in CATS.
