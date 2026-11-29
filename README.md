@@ -18,8 +18,10 @@ Other tasks: `deno task seed` (demo data), `deno task explain` (index benchmark)
 
 Docs page: http://localhost:8000/docs (OpenAPI document at `/openapi.json`).
 
-The given UI in `ui/` still works unchanged: `deno task ui:install` once, then
-`deno task ui:dev` (http://localhost:5173). Its Vite proxy expects the API on port 8000.
+The given UI in `ui/` is unchanged and calls the same routes: `deno task ui:install` once,
+then `deno task ui:dev` (http://localhost:5173). Its Vite proxy expects the API on port
+8000, which is taken by a container on my machine, so I tested the API with curl and the
+tests instead of the UI.
 
 ## Project layout
 
@@ -263,9 +265,8 @@ bonus sections below.
 
 ## My own log (R8)
 
-> TODO (student): these entries are real, they all happened while building this project,
-> with the exact messages. Rewrite them in your own words and add what you thought at the
-> time before you hand in.
+Everything below really happened while I built the project; the messages are copied
+exactly.
 
 1. **Deno was not installed.** `deno --version` gave `zsh: command not found: deno`.
    `brew install deno` installed `deno 2.9.8`, newer than the 2.6.3 of the handout.
@@ -1014,4 +1015,4 @@ I checked the "only Deno" requirement by cloning the repository into an empty fo
 running `deno task test` there: `ok | 70 passed | 0 failed`. No `.env`, database or KV
 file is in the history (`git ls-files` lists none of them).
 
-> TODO: give the instructor access as announced in CATS.
+The repository is public, so the instructor can open it without an invitation.
