@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 15: after 5 failed logins for one email within a minute, answer 429.
 // The counters live in Deno KV, so they survive a restart of the server.
 

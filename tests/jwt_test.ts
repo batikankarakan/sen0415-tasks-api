@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 7: JWT instead of sessions.
 import { assertEquals } from "@std/assert";
 import { signToken, verifyToken } from "../src/auth.ts";

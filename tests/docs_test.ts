@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 8: OpenAPI document and docs page.
 import { assert, assertEquals } from "@std/assert";
 import { freshApp } from "./helpers.ts";

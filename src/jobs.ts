@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 14: a background job. The work is a plain function, so it can be tested
 // without waiting for the clock; main.ts registers it with Deno.cron.
 import { and, eq, isNotNull, lt, sql } from "drizzle-orm";

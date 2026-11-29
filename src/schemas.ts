@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Every Zod schema in one place: the routes validate with them and /openapi.json is built
 // from them (Bonus 8), so the docs cannot drift away from what is really checked.
 import { z } from "@hono/zod-openapi";

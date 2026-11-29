@@ -1,4 +1,4 @@
-# Tasks API: STUDENT NAME, STUDENT NUMBER
+# Tasks API: Batıkan Karakan, 1700002010
 
 A REST backend on Deno 2, Hono, Drizzle and SQLite. Users register and log in, and every
 user creates, reads, updates and deletes only their own tasks. On top of the required part

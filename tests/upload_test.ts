@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 12: file upload.
 import { assertEquals } from "@std/assert";
 import { type App, freshApp, login, makeTask } from "./helpers.ts";

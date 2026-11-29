@@ -1,4 +1,4 @@
-# STUDENT NAME, STUDENT NUMBER
+# Batıkan Karakan, 1700002010
 # Bonus 18: every push and pull request runs formatting, lint, type-check and the tests.
 name: ci
 on: [push, pull_request]

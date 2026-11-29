@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 3: joins and the N+1 problem. Each report exists twice: a naive version that
 // sends one query per row, and a good one that sends a single query.
 import { and, count, eq, isNull } from "drizzle-orm";

@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 3: print the SQL that the naive and the good reports send.
 // Run: deno task n+1
 import { createDb, migrate } from "../src/db.ts";

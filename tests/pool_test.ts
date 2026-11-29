@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 6 (option B): the hand-written pool.
 import { assertEquals, assertRejects } from "@std/assert";
 import { Pool } from "../src/pool.ts";

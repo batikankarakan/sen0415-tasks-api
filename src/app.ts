@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 import { OpenAPIHono, type z } from "@hono/zod-openapi";
 import type { Task } from "./schemas.ts";
 import { swaggerUI } from "@hono/swagger-ui";

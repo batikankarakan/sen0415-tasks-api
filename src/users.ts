@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 import type { Conn } from "./db.ts";
 import { type Role, tasks, users } from "./schema.ts";
 

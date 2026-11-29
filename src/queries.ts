@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Shared pieces of task queries, so no route can forget the owner or the soft delete.
 import { and, eq, getTableColumns, isNull, type SQL } from "drizzle-orm";
 import { tasks } from "./schema.ts";

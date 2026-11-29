@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 14: the purge job, tested directly.
 import { assertEquals } from "@std/assert";
 import { sql } from "drizzle-orm";

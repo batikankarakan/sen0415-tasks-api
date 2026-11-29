@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 13: WebSocket live updates. Each user only hears about their own tasks.
 
 export type LiveEvent = {

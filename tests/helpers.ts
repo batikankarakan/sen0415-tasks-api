@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 import { createApp } from "../src/app.ts";
 import { testConfig } from "../src/config.ts";
 import { createDb, type Db, type DbOptions, migrate } from "../src/db.ts";

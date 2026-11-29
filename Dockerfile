@@ -1,4 +1,4 @@
-# STUDENT NAME, STUDENT NUMBER
+# Batıkan Karakan, 1700002010
 # Bonus 17: the API in a container; the database, KV and uploads live on a volume (/data).
 FROM denoland/deno:2.9.8
 

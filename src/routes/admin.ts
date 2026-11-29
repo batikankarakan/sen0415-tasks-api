@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 9: an admin-only route.
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { type Env, requireRole } from "../auth.ts";

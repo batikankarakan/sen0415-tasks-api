@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 6 (option B): a small generic pool, written by hand.
 
 export class Pool<T> {

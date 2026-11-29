@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 import bcrypt from "bcryptjs";
 import { jwtVerify, SignJWT } from "jose";
 import type { MiddlewareHandler } from "hono";

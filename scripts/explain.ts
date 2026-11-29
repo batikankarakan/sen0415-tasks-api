@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 4: show what an index changes, with the query plan and a stopwatch.
 // Run: deno task explain
 import { createClient } from "@libsql/client";

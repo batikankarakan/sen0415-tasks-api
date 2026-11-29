@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 15: rate limit on login.
 import { assert, assertEquals } from "@std/assert";
 import { LoginLimiter } from "../src/ratelimit.ts";

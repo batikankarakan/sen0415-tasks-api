@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 import { assertEquals } from "@std/assert";
 import { errorOf, freshApp, login, makeTask, send } from "./helpers.ts";
 

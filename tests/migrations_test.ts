@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 1 and 4: the generated migrations are complete and create what schema.ts says.
 import { assertEquals } from "@std/assert";
 import { MIGRATIONS } from "../src/db.ts";

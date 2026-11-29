@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 3: joins and the N+1 problem.
 import { assertEquals } from "@std/assert";
 import {

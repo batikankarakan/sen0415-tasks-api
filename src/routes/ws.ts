@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 13: GET /ws?token=... opens a WebSocket that receives my task changes.
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { type Env, verifyToken } from "../auth.ts";

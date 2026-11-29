@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 1: Drizzle Kit reads schema.ts and writes SQL migrations into drizzle/.
 import { defineConfig } from "drizzle-kit";
 

@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // The one error shape, shared by every route, middleware and the docs.
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";

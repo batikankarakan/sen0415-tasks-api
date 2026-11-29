@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
 import { count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type { Env } from "../auth.ts";

@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 5: fill a database with demo users and tasks. Safe to run twice.
 // Run: deno task seed
 import { eq, sql } from "drizzle-orm";

@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 13: WebSocket live updates.
 import { assertEquals } from "@std/assert";
 import { freshApp, login, send } from "./helpers.ts";

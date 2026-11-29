@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 13: a tiny client that plays one browser tab and prints what it receives.
 // Run: deno run -A scripts/ws-client.ts <name> <token> [base url]
 const [name = "tab", token = "", base = "ws://localhost:8000"] = Deno.args;

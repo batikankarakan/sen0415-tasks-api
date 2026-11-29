@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 11: one validated configuration object instead of loose Deno.env.get calls.
 import { z } from "zod";
 

@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Batıkan Karakan, 1700002010
 // Bonus 2: soft delete, restore and a transaction.
 import { assertEquals, assertRejects } from "@std/assert";
 import { count, eq } from "drizzle-orm";
