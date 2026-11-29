@@ -25,7 +25,8 @@ ENV APP_ENV=production \
 VOLUME /data
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=3s CMD ["deno", "eval", "const r = await fetch('http://localhost:8000/healthz'); if (!r.ok) Deno.exit(1);"]
+# Uses PORT, because a platform (Render) may choose another port than 8000.
+HEALTHCHECK --interval=30s --timeout=3s CMD ["deno", "eval", "const r = await fetch(`http://localhost:${Deno.env.get('PORT')}/healthz`); if (!r.ok) Deno.exit(1);"]
 
 # Each permission is named instead of -A:
 #   --allow-net          listen on PORT (and answer requests)

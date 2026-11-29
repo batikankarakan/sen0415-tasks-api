@@ -1,0 +1,23 @@
+# Batıkan Karakan, 1700002010
+# Bonus 19: deploy the Docker image on Render (the instructor accepted Render instead of
+# Deno Deploy). The database is Turso (libSQL), because Render's free disk is not kept.
+services:
+  - type: web
+    name: sen0415-tasks-api
+    runtime: docker
+    plan: free
+    region: frankfurt # same region as the Turso database (aws-eu-central-1)
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # entered in the dashboard, never in Git
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true # Render creates a random secret
+      - key: ADMIN_EMAIL
+        value: admin@example.com

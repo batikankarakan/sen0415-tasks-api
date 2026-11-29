@@ -10,3 +10,4 @@ uploads/
 data/
 
 kv.sqlite*
+.env.deploy
