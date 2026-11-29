@@ -1,5 +1,5 @@
 // STUDENT NAME, STUDENT NUMBER
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 // Worked example: the users table.
@@ -32,6 +32,10 @@ export const tasks = sqliteTable("tasks", {
   status: text("status", { enum: TASK_STATUSES }).notNull().default("todo"),
   priority: text("priority", { enum: TASK_PRIORITIES }).notNull().default("medium"),
   createdAt: integer("created_at").notNull().default(sql`(strftime('%s','now'))`),
-});
+}, (t) => [
+  // The database refuses a wrong value even if a query skipped Zod.
+  check("tasks_status_check", sql`${t.status} IN ('todo', 'in-progress', 'done')`),
+  check("tasks_priority_check", sql`${t.priority} IN ('low', 'medium', 'high')`),
+]);
 
 export type Task = typeof tasks.$inferSelect;

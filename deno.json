@@ -7,7 +7,9 @@
     "fmt": "deno fmt",
     "lint": "deno lint",
     "ui:install": "cd ui && deno install",
-    "ui:dev": "cd ui && deno task dev"
+    "ui:dev": "cd ui && deno task dev",
+    "db:generate": "deno run -A npm:drizzle-kit generate",
+    "db:migrate": "deno run -A npm:drizzle-kit migrate"
   },
   "imports": {
     "hono": "npm:hono@^4",
@@ -17,7 +19,9 @@
     "drizzle-orm/libsql": "npm:drizzle-orm@^0.44/libsql",
     "drizzle-orm/sqlite-core": "npm:drizzle-orm@^0.44/sqlite-core",
     "@libsql/client": "npm:@libsql/client@^0.15",
-    "@std/assert": "jsr:@std/assert@^1"
+    "@std/assert": "jsr:@std/assert@^1",
+    "drizzle-kit": "npm:drizzle-kit@^0.31",
+    "drizzle-orm/libsql/migrator": "npm:drizzle-orm@^0.44/libsql/migrator"
   },
   "fmt": {
     "lineWidth": 90,

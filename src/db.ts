@@ -1,44 +1,26 @@
 // STUDENT NAME, STUDENT NUMBER
 import { drizzle } from "drizzle-orm/libsql";
+import { migrate as runMigrations } from "drizzle-orm/libsql/migrator";
 import { createClient } from "@libsql/client";
+import { fileURLToPath } from "node:url";
 import * as schema from "./schema.ts";
 
 export type Db = ReturnType<typeof createDb>;
 
-/** Open a database. Tests pass "file::memory:" or a temporary file. */
-export function createDb(url: string) {
-  const client = createClient({ url });
+/** Open a database. Tests pass a temporary file. */
+export function createDb(url: string, authToken?: string) {
+  const client = createClient({ url, authToken });
   const db = drizzle(client, { schema });
   return { db, client };
 }
 
-/** Create the tables if they do not exist yet. Keep this in sync with schema.ts. */
-export async function migrate({ client }: Db) {
-  await client.batch([
-    `CREATE TABLE IF NOT EXISTS users (
-       id INTEGER PRIMARY KEY AUTOINCREMENT,
-       email TEXT NOT NULL UNIQUE,
-       password_hash TEXT NOT NULL,
-       created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
-     )`,
-    `CREATE TABLE IF NOT EXISTS sessions (
-       token TEXT PRIMARY KEY,
-       user_id INTEGER NOT NULL REFERENCES users(id),
-       expires_at INTEGER NOT NULL
-     )`,
-    // Same columns as `tasks` in schema.ts. The CHECKs make the database itself
-    // refuse a status or priority that Zod would refuse.
-    `CREATE TABLE IF NOT EXISTS tasks (
-       id INTEGER PRIMARY KEY AUTOINCREMENT,
-       user_id INTEGER NOT NULL REFERENCES users(id),
-       title TEXT NOT NULL,
-       notes TEXT,
-       due_date TEXT,
-       status TEXT NOT NULL DEFAULT 'todo'
-         CHECK (status IN ('todo', 'in-progress', 'done')),
-       priority TEXT NOT NULL DEFAULT 'medium'
-         CHECK (priority IN ('low', 'medium', 'high')),
-       created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
-     )`,
-  ]);
+/** Bonus 1: the folder Drizzle Kit generates, found next to src/ wherever we run from. */
+export const MIGRATIONS = fileURLToPath(new URL("../drizzle", import.meta.url));
+
+/**
+ * Apply every migration in drizzle/ that this database has not seen yet.
+ * Drizzle records applied ones in the __drizzle_migrations table.
+ */
+export async function migrate({ db }: Db) {
+  await runMigrations(db, { migrationsFolder: MIGRATIONS });
 }
