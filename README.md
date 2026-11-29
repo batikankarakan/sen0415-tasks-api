@@ -358,6 +358,12 @@ bonus sections below.
     of 283 MB, because the cache keeps every package in the lockfile (esbuild 28 MB and
     drizzle-kit 10 MB are dev tools).
 
+17. **Deno Deploy did not accept new sign-ups**, so Bonus 19 could not be done as written.
+    The instructor accepted a Docker deploy on Render or Fly.io. On the way I found that
+    my Docker `HEALTHCHECK` fetched `http://localhost:8000/healthz` while Render may give
+    the app another `PORT`; it now reads `PORT`. I tested it with `-e PORT=10000`:
+    `docker inspect` showed `healthy`.
+
 ## Bonuses claimed
 
 All 20. Each section starts with the line the handout asks for.
@@ -923,13 +929,78 @@ not merged into `main`.
 
 ### Bonus 19: Deploy
 
-The code is ready for Deno Deploy: `DATABASE_URL` accepts `libsql://...` with
-`DATABASE_AUTH_TOKEN` (Turso), the WAL pragmas are only sent to `file:` databases, an
-empty `KV_PATH` opens Deploy's managed KV, and `Deno.cron` is registered at the top level
-of `main.ts`, where Deploy expects it. Uploads write to the local disk, which Deploy does
-not keep, so on Deploy the attachment routes would need object storage.
+**Public URL: https://sen0415-tasks-api.onrender.com** (try `/health` or `/docs`).
 
-> TODO: the steps, the public URL and the curl output.
+Deno Deploy no longer accepted new sign-ups when I tried, so I asked the instructor, who
+accepted the Docker image on Render (or Fly.io) instead. I chose Render because its free
+plan needs no credit card. The image is the one from Bonus 17, unchanged.
+
+The database is a hosted libSQL database on **Turso** (`libsql://...turso.io`, region
+`aws-eu-central-1`, Frankfurt), because Render's free disk is not kept between deploys.
+The Render service runs in `frankfurt` too, so each query stays inside one region. The
+code already accepted a `libsql://` URL with `DATABASE_AUTH_TOKEN`; the WAL pragmas are
+only sent to `file:` databases.
+
+Steps:
+
+1. Turso: created the database `ass5-db` in Frankfurt and a token in the Turso dashboard.
+   Before deploying I ran the migrations against it from my machine with
+   `--env-file=.env.deploy`: all six applied in 641 ms (including the table rebuild of
+   `0003_roles`), and a `SELECT 1` round trip from my laptop took 76 ms.
+2. Render: `render.yaml` describes the service (Docker, free plan, Frankfurt, health check
+   `/healthz`, auto-deploy from `main`). I created the service through Render's REST API
+   (`POST /v1/services`) with an API key, pointing at the public GitHub repository.
+3. Secrets: `DATABASE_URL`, `DATABASE_AUTH_TOKEN` and a fresh `JWT_SECRET`
+   (`openssl rand -hex 32`) are Render environment variables. Locally they live in
+   `.env.deploy`, which is in `.gitignore`; none of them is in Git.
+4. The first deploy went `build_in_progress` → `update_in_progress` → `live` in about 50
+   s. Render sets `PORT` itself; the config reads it, and I changed the Docker
+   `HEALTHCHECK` to use `PORT` instead of a fixed 8000 (it had been hard-coded, log entry
+   17).
+
+Real output against the public URL:
+
+```
+$ curl -s https://sen0415-tasks-api.onrender.com/health
+{"ok":true}
+
+$ curl -s https://sen0415-tasks-api.onrender.com/readyz
+{"ready":true,"pool":{"size":4,"idle":4,"inUse":0,"waiting":0}}
+
+$ curl -s -X POST https://sen0415-tasks-api.onrender.com/auth/register -H 'content-type: application/json' -d '{"email":"ayse@example.com","password":"secret123"}'
+{"id":1,"email":"ayse@example.com","role":"user","createdAt":1795955764}
+
+$ curl -s -X POST https://sen0415-tasks-api.onrender.com/auth/register -H 'content-type: application/json' -d '{"email":"ayse@example.com","password":"secret123"}'
+{"error":"email already registered","issues":[{"path":["email"],"message":"taken"}],"requestId":"81f51278-342b-4105-99bf-8535f4c133c5"}
+
+$ curl -s -X POST https://sen0415-tasks-api.onrender.com/auth/login -H 'content-type: application/json' -d '{"email":"ayse@example.com","password":"wrongpass"}'
+{"error":"wrong email or password","issues":[],"requestId":"df16a083-82ec-4861-984a-0cd24af087f0"}
+
+$ TOKEN=$(curl -s -X POST https://sen0415-tasks-api.onrender.com/auth/login -H 'content-type: application/json' -d '{"email":"ayse@example.com","password":"secret123"}' | jq -r .token)
+$ echo ${TOKEN:0:20}...
+eyJhbGciOiJIUzI1NiJ9...
+
+
+$ curl -s -X POST https://sen0415-tasks-api.onrender.com/api/tasks -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"title":"Deployed on Render","priority":"high"}'
+{"id":2,"userId":1,"title":"Deployed on Render","notes":null,"dueDate":null,"status":"todo","priority":"high","createdAt":1795955766,"completedAt":null,"deletedAt":null,"attachmentType":null}
+
+$ curl -s 'https://sen0415-tasks-api.onrender.com/api/tasks?limit=5' -H "Authorization: Bearer $TOKEN"
+{"items":[{"id":2,"userId":1,"title":"Deployed on Render","notes":null,"dueDate":null,"status":"todo","priority":"high","createdAt":1795955766,"completedAt":null,"deletedAt":null,"attachmentType":null},{"id":1,"userId":1,"title":"Welcome! Edit or delete this task","notes":"Created together with your account, in one transaction.","dueDate":null,"status":"todo","priority":"low","createdAt":1795955764,"completedAt":null,"deletedAt":null,"attachmentType":null}],"page":1,"limit":5,"total":2}
+
+$ curl -s https://sen0415-tasks-api.onrender.com/api/tasks -o /dev/null -w '%{http_code}
+'
+401
+
+
+$ curl -s -o /dev/null -w 'time_total %{time_total}s
+' https://sen0415-tasks-api.onrender.com/health
+time_total 0.209872s
+```
+
+Limits of the free plan: the service sleeps after 15 minutes without traffic, and the
+first request after that takes 30 to 60 s; the purge job (Bonus 14) only runs while it is
+awake; uploaded files (Bonus 12) and the KV file (rate-limit counters, cache) are on the
+container's disk and are lost on every deploy. The tasks and users are safe in Turso.
 
 ### Bonus 20: Git repository
 
