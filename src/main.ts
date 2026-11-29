@@ -12,7 +12,10 @@ try {
   Deno.exit(1);
 }
 
-const db = createDb(config.DATABASE_URL, config.DATABASE_AUTH_TOKEN);
+const db = await createDb(config.DATABASE_URL, {
+  authToken: config.DATABASE_AUTH_TOKEN,
+  poolSize: config.DB_POOL_SIZE,
+});
 await migrate(db);
 
-Deno.serve({ port: config.PORT }, createApp(db).fetch);
+Deno.serve({ port: config.PORT }, createApp(db, { config }).fetch);

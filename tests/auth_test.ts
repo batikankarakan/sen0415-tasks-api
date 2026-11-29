@@ -1,6 +1,6 @@
 // STUDENT NAME, STUDENT NUMBER
 import { assert, assertEquals, assertMatch } from "@std/assert";
-import { freshApp, send } from "./helpers.ts";
+import { errorOf, freshApp, send } from "./helpers.ts";
 
 const alice = { email: "alice@example.com", password: "secret123" };
 
@@ -55,7 +55,8 @@ Deno.test("login with the right password returns a token", async () => {
   await send(app, "POST", "/auth/register", alice);
   const res = await send(app, "POST", "/auth/login", alice);
   assertEquals(res.status, 200);
-  assertMatch((await res.json()).token, /^[0-9a-f-]{36}$/);
+  // a JWT: header.payload.signature, base64url
+  assertMatch((await res.json()).token, /^[\w-]+\.[\w-]+\.[\w-]+$/);
 });
 
 Deno.test("wrong password and unknown email give the same 401", async () => {
@@ -71,7 +72,7 @@ Deno.test("wrong password and unknown email give the same 401", async () => {
   });
   assertEquals(wrongPw.status, 401);
   assertEquals(noUser.status, 401);
-  assertEquals(await wrongPw.json(), await noUser.json());
+  assertEquals(await errorOf(wrongPw), await errorOf(noUser));
 });
 
 Deno.test("login with a bad body is 400", async () => {

@@ -10,11 +10,16 @@ const optional = <T extends z.ZodType>(schema: T) =>
 
 const ConfigSchema = z
   .object({
-    APP_ENV: optional(z.enum(["development", "test", "production"]).default("development")),
+    APP_ENV: optional(
+      z.enum(["development", "test", "production"]).default("development"),
+    ),
     PORT: optional(z.coerce.number().int().min(1).max(65535).default(8000)),
     // file: for a local SQLite file, libsql:// or https:// for a hosted libSQL (Turso).
     DATABASE_URL: optional(
-      z.string().regex(/^(file:|libsql:\/\/|https?:\/\/)/, "must start with file:, libsql:// or https://")
+      z.string().regex(
+        /^(file:|libsql:\/\/|https?:\/\/)/,
+        "must start with file:, libsql:// or https://",
+      )
         .default("file:./tasks.db"),
     ),
     DATABASE_AUTH_TOKEN: optional(z.string().optional()),
@@ -32,7 +37,8 @@ const ConfigSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["JWT_SECRET"],
-        message: "production needs a JWT_SECRET of at least 32 characters, not the dev default",
+        message:
+          "production needs a JWT_SECRET of at least 32 characters, not the dev default",
       });
     }
   });

@@ -1,48 +1,64 @@
 // STUDENT NAME, STUDENT NUMBER
 import bcrypt from "bcryptjs";
+import { jwtVerify, SignJWT } from "jose";
 import type { MiddlewareHandler } from "hono";
-import type { Db } from "./db.ts";
+import { fail } from "./http.ts";
 
 export const hashPassword = (plain: string) => bcrypt.hash(plain, 10);
 export const checkPassword = (plain: string, hash: string) => bcrypt.compare(plain, hash);
 
-const SESSION_SECONDS = 60 * 60; // a session lives for one hour
+/** The variables the middlewares put on the Hono context. */
+export type Env = {
+  Variables: {
+    userId: number;
+    requestId: string;
+  };
+};
 
-/** Log a user in: store a random token for them and return it. */
-export async function createSession(db: Db, userId: number): Promise<string> {
-  const token = crypto.randomUUID();
-  await db.client.execute({
-    sql:
-      "INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, strftime('%s','now') + ?)",
-    args: [token, userId, SESSION_SECONDS],
-  });
-  return token;
-}
-
-/** Return the user id that owns a valid, unexpired token, or null. */
-export async function userIdFromToken(db: Db, token: string): Promise<number | null> {
-  const res = await db.client.execute({
-    sql:
-      "SELECT user_id FROM sessions WHERE token = ? AND expires_at > strftime('%s','now')",
-    args: [token],
-  });
-  const id = res.rows[0]?.user_id;
-  return id === undefined ? null : Number(id);
-}
-
-/** The variables that requireAuth puts on the Hono context. */
-export type Env = { Variables: { userId: number } };
+const key = (secret: string) => new TextEncoder().encode(secret);
 
 /**
- * Middleware factory: needs the database to look the token up.
- * Missing header, wrong scheme, unknown or expired token -> 401, next() is not called.
+ * Bonus 7: a signed token instead of a session row. The user id is the `sub` claim.
+ * The server can check it with the secret alone, without a database lookup.
  */
-export const requireAuth = (db: Db): MiddlewareHandler<Env> => async (c, next) => {
-  const match = /^Bearer (\S+)$/.exec(c.req.header("authorization") ?? "");
-  const id = match ? await userIdFromToken(db, match[1]) : null;
-  if (id === null) {
-    return c.json({ error: "unauthorized", issues: [] }, 401);
+export function signToken(
+  secret: string,
+  userId: number,
+  expiresIn: string | number = "1h",
+) {
+  return new SignJWT({})
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(String(userId))
+    .setIssuedAt()
+    .setExpirationTime(expiresIn)
+    .sign(key(secret));
+}
+
+/** The user id in a valid token, or null for a bad, tampered, expired or foreign token. */
+export async function verifyToken(secret: string, token: string): Promise<number | null> {
+  try {
+    // Only HS256 is accepted, so a token cannot pick a weaker algorithm (or "none").
+    const { payload } = await jwtVerify(token, key(secret), { algorithms: ["HS256"] });
+    const id = Number(payload.sub);
+    return Number.isInteger(id) && id > 0 ? id : null;
+  } catch {
+    return null;
   }
-  c.set("userId", id);
-  await next();
-};
+}
+
+/** Read "Authorization: Bearer <token>". Anything else is no token. */
+export const bearer = (header: string | undefined) =>
+  /^Bearer (\S+)$/.exec(header ?? "")?.[1] ?? null;
+
+/**
+ * Missing header, wrong scheme, bad or expired token -> 401, next() is not called.
+ * Otherwise the user id is stored for the routes.
+ */
+export const requireAuth =
+  (secret: string): MiddlewareHandler<Env> => async (c, next) => {
+    const token = bearer(c.req.header("authorization"));
+    const id = token ? await verifyToken(secret, token) : null;
+    if (id === null) return fail(c, 401, "unauthorized");
+    c.set("userId", id);
+    await next();
+  };

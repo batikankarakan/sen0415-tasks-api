@@ -11,12 +11,8 @@ export const users = sqliteTable("users", {
   createdAt: integer("created_at").notNull().default(sql`(strftime('%s','now'))`),
 });
 
-// The sessions table is given: a login makes a row, a token finds it.
-export const sessions = sqliteTable("sessions", {
-  token: text("token").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  expiresAt: integer("expires_at").notNull(),
-});
+// Bonus 7: there is no sessions table any more. A login returns a signed JWT, and the
+// server checks it with the secret instead of looking a row up.
 
 export const TASK_STATUSES = ["todo", "in-progress", "done"] as const;
 export const TASK_PRIORITIES = ["low", "medium", "high"] as const;

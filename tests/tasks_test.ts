@@ -1,6 +1,6 @@
 // STUDENT NAME, STUDENT NUMBER
 import { assertEquals } from "@std/assert";
-import { freshApp, login, makeTask, send } from "./helpers.ts";
+import { errorOf, freshApp, login, makeTask, send } from "./helpers.ts";
 
 Deno.test("no token, a bad token and a wrong scheme are 401 in the error shape", async () => {
   const app = await freshApp();
@@ -12,7 +12,7 @@ Deno.test("no token, a bad token and a wrong scheme are 401 in the error shape",
   ];
   for (const res of cases) {
     assertEquals(res.status, 401);
-    assertEquals(await res.json(), { error: "unauthorized", issues: [] });
+    assertEquals(await errorOf(res), { error: "unauthorized", issues: [] });
   }
 });
 
@@ -162,5 +162,5 @@ Deno.test("an unknown route answers 404 in the same error shape", async () => {
   const app = await freshApp();
   const res = await app.request("/nope");
   assertEquals(res.status, 404);
-  assertEquals(await res.json(), { error: "not found", issues: [] });
+  assertEquals(await errorOf(res), { error: "not found", issues: [] });
 });
